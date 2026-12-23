@@ -1,4 +1,4 @@
-const CACHE_NAME = 'book-reader-v1';
+const CACHE_NAME = 'book-reader-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,6 +6,10 @@ const APP_SHELL = [
   './app.js',
   './lib/book-utils.js',
   './lib/db.js',
+  './lib/pdf-text.js',
+  './lib/pdf.js',
+  './vendor/pdfjs/pdf.mjs',
+  './vendor/pdfjs/pdf.worker.mjs',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

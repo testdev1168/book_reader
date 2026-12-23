@@ -25,6 +25,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify vendored PDF.js files
+        run: |
+          npm run sync:pdfjs
+          git diff --exit-code -- vendor/pdfjs
       - name: Check JavaScript syntax
         run: npm run check
       - name: Run tests
@@ -35,7 +41,7 @@ jobs:
         run: |
           mkdir dist
           cp index.html styles.css app.js service-worker.js manifest.webmanifest .nojekyll dist/
-          cp -R icons lib dist/
+          cp -R icons lib vendor dist/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

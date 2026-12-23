@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "sync:pdfjs": "node scripts/sync-pdfjs.mjs",
     "test": "node --test tests/*.test.js",
-    "check": "node --check app.js && node --check lib/book-utils.js && node --check lib/db.js && node --check service-worker.js"
+    "check": "node --check app.js && node --check lib/book-utils.js && node --check lib/db.js && node --check lib/pdf-text.js && node --check lib/pdf.js && node --check scripts/sync-pdfjs.mjs && node --check service-worker.js"
+  },
+  "dependencies": {
+    "pdfjs-dist": "4.10.38"
   }
 }

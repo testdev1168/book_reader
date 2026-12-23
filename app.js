@@ -1,15 +1,18 @@
 import {
+  calculateImportProgress,
   calculateReadProgress,
   clamp,
   deriveTitle,
   formatProgress,
+  isPdfFile,
   isSupportedBookFile,
   normalizeBookText,
 } from './lib/book-utils.js';
 import { deleteBook, getAllBooks, getBook, putBook } from './lib/db.js';
 
 const SETTINGS_KEY = 'book-reader-settings';
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_TEXT_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_PDF_FILE_SIZE = 50 * 1024 * 1024;
 const DEFAULT_SETTINGS = { fontSize: 20, theme: 'system' };
 
 const elements = {
@@ -24,6 +27,10 @@ const elements = {
   emptyImportButton: document.querySelector('#empty-import-button'),
   bookFile: document.querySelector('#book-file'),
   importStatus: document.querySelector('#import-status'),
+  importProgress: document.querySelector('#import-progress'),
+  importProgressBar: document.querySelector('#import-progress-bar'),
+  importProgressLabel: document.querySelector('#import-progress-label'),
+  importProgressValue: document.querySelector('#import-progress-value'),
   bookCount: document.querySelector('#book-count'),
   bookList: document.querySelector('#book-list'),
   emptyState: document.querySelector('#empty-state'),
@@ -284,22 +291,33 @@ async function importFiles(fileList) {
   }
 
   setImporting(true);
-  elements.importStatus.textContent = '책을 가져오는 중…';
+  elements.importStatus.textContent = '';
   let addedCount = 0;
+  let completedFiles = 0;
   const errors = [];
+  updateImportProgress(0, files.length, 0, '파일을 준비하는 중…');
 
   try {
     for (const file of files) {
+      const reportProgress = (progress, label) => {
+        updateImportProgress(completedFiles, files.length, progress, `${file.name} · ${label}`);
+      };
+
       try {
         if (!isSupportedBookFile(file.name)) {
-          throw new Error('TXT, MD, MARKDOWN 파일만 추가할 수 있습니다.');
+          throw new Error('TXT, MD, MARKDOWN, PDF 파일만 추가할 수 있습니다.');
         }
-        if (file.size > MAX_FILE_SIZE) {
-          throw new Error('파일당 10MB까지 추가할 수 있습니다.');
+        const isPdf = isPdfFile(file.name);
+        const maximumSize = isPdf ? MAX_PDF_FILE_SIZE : MAX_TEXT_FILE_SIZE;
+        if (file.size > maximumSize) {
+          throw new Error(`파일당 ${isPdf ? 50 : 10}MB까지 추가할 수 있습니다.`);
         }
-        const content = normalizeBookText(await file.text());
+
+        const content = normalizeBookText(await extractFileContent(file, reportProgress));
         if (!content) {
-          throw new Error('비어 있는 파일은 추가할 수 없습니다.');
+          throw new Error(isPdf
+            ? 'PDF에서 텍스트를 찾지 못했습니다. 스캔 이미지 PDF는 지원하지 않습니다.'
+            : '비어 있는 파일은 추가할 수 없습니다.');
         }
         const now = Date.now();
         await putBook({
@@ -314,8 +332,11 @@ async function importFiles(fileList) {
         });
         addedCount += 1;
       } catch (error) {
-        errors.push(`${file.name}: ${error.message}`);
+        errors.push(`${file.name}: ${getImportErrorMessage(file, error)}`);
       }
+
+      completedFiles += 1;
+      updateImportProgress(completedFiles, files.length, 0, `${completedFiles}/${files.length}개 파일 처리 완료`);
     }
 
     try {
@@ -332,6 +353,7 @@ async function importFiles(fileList) {
       messages.push(errors.join(' '));
     }
     elements.importStatus.textContent = messages.join(' ');
+    updateImportProgress(files.length, files.length, 0, '파일 처리 완료');
     if (addedCount > 0) {
       showToast(`${addedCount}권을 추가했습니다.`);
     }
@@ -339,6 +361,60 @@ async function importFiles(fileList) {
     setImporting(false);
     elements.bookFile.value = '';
   }
+}
+
+async function extractFileContent(file, onProgress) {
+  const isPdf = isPdfFile(file.name);
+  onProgress(0, '파일을 읽는 중…');
+  const buffer = await readFileBuffer(file, (progress) => {
+    onProgress(progress * (isPdf ? 0.2 : 1), '파일을 읽는 중…');
+  });
+
+  if (!isPdf) {
+    return new TextDecoder('utf-8').decode(buffer);
+  }
+
+  onProgress(0.2, 'PDF를 분석하는 중…');
+  const { readPdf } = await import('./lib/pdf.js');
+  return readPdf(new Uint8Array(buffer), (pageNumber, totalPages) => {
+    onProgress(0.2 + (pageNumber / totalPages) * 0.8, `PDF 페이지 추출 중… ${pageNumber}/${totalPages}`);
+  });
+}
+
+function readFileBuffer(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(clamp(event.loaded / event.total, 0, 1));
+      }
+    };
+    reader.onerror = () => reject(reader.error || new Error('파일을 읽지 못했습니다.'));
+    reader.onabort = () => reject(new Error('파일 읽기가 취소되었습니다.'));
+    reader.onload = () => {
+      onProgress(1);
+      resolve(reader.result);
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function updateImportProgress(completedFiles, totalFiles, fileProgress, label) {
+  const progress = calculateImportProgress(completedFiles, totalFiles, fileProgress);
+  const percentage = formatProgress(progress);
+  elements.importProgress.hidden = false;
+  elements.importProgressBar.value = progress;
+  elements.importProgressBar.setAttribute('aria-valuetext', `${percentage} ${label}`);
+  elements.importProgressLabel.textContent = label;
+  elements.importProgressLabel.title = label;
+  elements.importProgressValue.textContent = percentage;
+}
+
+function getImportErrorMessage(file, error) {
+  if (isPdfFile(file.name) && error?.name === 'PasswordException') {
+    return '암호로 보호된 PDF는 지원하지 않습니다.';
+  }
+  return error?.message || '파일을 처리하지 못했습니다.';
 }
 
 function setImporting(isImporting) {

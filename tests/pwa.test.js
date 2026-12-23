@@ -48,6 +48,10 @@ test('service worker precaches the complete application shell', () => {
     'app.js',
     'lib/book-utils.js',
     'lib/db.js',
+    'lib/pdf-text.js',
+    'lib/pdf.js',
+    'vendor/pdfjs/pdf.mjs',
+    'vendor/pdfjs/pdf.worker.mjs',
     'manifest.webmanifest',
     'icons/icon-192.png',
     'icons/icon-512.png',
@@ -68,5 +72,23 @@ test('deployment workflow copies the complete application shell', () => {
   for (const file of ['index.html', 'styles.css', 'app.js', 'service-worker.js', 'manifest.webmanifest', '.nojekyll']) {
     assert.ok(copiedFiles.includes(file), `${file} should be included in the Pages artifact`);
   }
-  assert.match(workflow, /^\s+cp -R icons lib dist\/$/m, 'Icon and library directories should be copied');
+  assert.match(workflow, /^\s+cp -R icons lib vendor dist\/$/m, 'Icon, library, and vendor directories should be copied');
+});
+
+test('vendored PDF.js runtime matches the locked dependency', () => {
+  const packageJson = JSON.parse(read('package.json'));
+  const packageLock = JSON.parse(read('package-lock.json'));
+  const version = read('vendor/pdfjs/VERSION').trim();
+
+  assert.equal(packageJson.dependencies['pdfjs-dist'], version);
+  assert.equal(packageLock.packages['node_modules/pdfjs-dist'].version, version);
+  for (const path of ['vendor/pdfjs/pdf.mjs', 'vendor/pdfjs/pdf.worker.mjs', 'vendor/pdfjs/LICENSE', 'vendor/pdfjs/cmaps', 'vendor/pdfjs/standard_fonts']) {
+    assert.equal(exists(path), true, `${path} should exist`);
+  }
+});
+
+test('import UI accepts PDF and exposes a progress bar', () => {
+  const html = read('index.html');
+  assert.match(html, /accept="[^"]*\.pdf/);
+  assert.match(html, /id="import-progress-bar" max="1" value="0"/);
 });
