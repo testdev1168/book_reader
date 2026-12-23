@@ -16,7 +16,7 @@ function createRequest(path, mode = 'same-origin') {
   };
 }
 
-function createHarness({ fetchImpl, cacheKeys = [], windowUrls = [] } = {}) {
+function createHarness({ fetchImpl, cacheKeys = [], windowUrls = [], setTimeoutImpl, clearTimeoutImpl } = {}) {
   const listeners = {};
   const store = new Map();
   const deleted = [];
@@ -65,6 +65,9 @@ function createHarness({ fetchImpl, cacheKeys = [], windowUrls = [] } = {}) {
     URL,
     Response,
     Headers,
+    AbortController,
+    setTimeout: setTimeoutImpl || setTimeout,
+    clearTimeout: clearTimeoutImpl || clearTimeout,
   });
 
   return {
@@ -140,22 +143,42 @@ test('navigation falls back to the cached app shell when offline', async () => {
   assert.equal(await response.text(), 'offline app');
 });
 
-test('activation removes only old app caches and reloads open app windows', async () => {
+test('fetch falls back to cache when the network exceeds the timeout', async () => {
+  let abortRequest;
+  const harness = createHarness({
+    setTimeoutImpl: (callback) => {
+      abortRequest = callback;
+      return 1;
+    },
+    clearTimeoutImpl: () => {},
+    fetchImpl: (request, options) => new Promise((resolve, reject) => {
+      options.signal.addEventListener('abort', () => reject(new Error('aborted')));
+      abortRequest();
+    }),
+  });
+  const request = createRequest('./', 'navigate');
+  harness.store.set(request.url, new Response('cached after timeout', { status: 200 }));
+
+  const response = await dispatchFetch(harness, request);
+  assert.equal(await response.text(), 'cached after timeout');
+});
+
+test('activation removes only old app caches without reloading open windows', async () => {
   const url = 'https://example.test/book_reader/';
   const harness = createHarness({
-    cacheKeys: ['book-reader-v2', 'another-app-v1', 'book-reader-v3'],
+    cacheKeys: ['book-reader-v3', 'another-app-v1', 'book-reader-v4'],
     windowUrls: [url],
   });
 
   await dispatchActivate(harness);
-  assert.deepEqual(harness.deleted, ['book-reader-v2']);
+  assert.deepEqual(harness.deleted, ['book-reader-v3']);
   assert.equal(harness.claimed, true);
-  assert.deepEqual(harness.navigated, [url]);
+  assert.deepEqual(harness.navigated, []);
 });
 
 test('first activation does not reload windows or delete unrelated caches', async () => {
   const harness = createHarness({
-    cacheKeys: ['another-app-v1', 'book-reader-v3'],
+    cacheKeys: ['another-app-v1', 'book-reader-v4'],
     windowUrls: ['https://example.test/book_reader/'],
   });
 

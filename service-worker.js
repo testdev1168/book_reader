@@ -1,5 +1,6 @@
 const CACHE_PREFIX = 'book-reader-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const NETWORK_TIMEOUT_MS = 5000;
 const APP_SHELL = [
   './',
   './index.html',
@@ -30,17 +31,18 @@ self.addEventListener('activate', (event) => {
     const previousCaches = keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME);
     await Promise.all(previousCaches.map((key) => caches.delete(key)));
     await self.clients.claim();
-
-    if (previousCaches.length > 0) {
-      const windows = await self.clients.matchAll({ type: 'window' });
-      await Promise.all(windows.map(async (client) => {
-        try {
-          await client.navigate(client.url);
-        } catch {}
-      }));
-    }
   })());
 });
+
+async function fetchWithTimeout(request) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), NETWORK_TIMEOUT_MS);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -56,7 +58,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     let response;
     try {
-      response = await fetch(request);
+      response = await fetchWithTimeout(request);
     } catch {
       response = null;
     }
