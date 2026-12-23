@@ -9,7 +9,7 @@ TXT, Markdown, 텍스트 PDF 파일을 기기에 저장하고 오프라인으로
 - 파일 읽기와 PDF 페이지 추출에 연동된 전체 처리 진행률 표시
 - IndexedDB를 사용한 책 본문·읽기 위치 저장
 - 글자 크기, 라이트·다크·시스템 테마 설정
-- Service Worker를 이용한 앱 셸과 PDF 엔진 오프라인 캐시
+- 온라인 네트워크 우선·오프라인 캐시 대체 방식의 Service Worker와 업데이트 자동 새로고침
 - Android Chrome과 iPhone Safari 홈 화면 설치 지원
 
 Markdown과 PDF는 서식이 적용된 화면이 아니라 추출한 원문 텍스트 형태로 표시합니다. PDF 원본 레이아웃과 이미지는 유지되지 않습니다. 스캔 이미지 PDF와 암호로 보호된 PDF는 지원하지 않으며 EPUB도 지원하지 않습니다.
@@ -33,7 +33,7 @@ npm run check
 npm test
 ```
 
-테스트는 파일 형식·진행률 계산·PWA 자산뿐 아니라 실제 영문 PDF와 ToUnicode 한글 PDF의 텍스트 추출도 검증합니다.
+테스트는 파일 형식·진행률 계산·PWA 자산뿐 아니라 실제 영문 PDF와 ToUnicode 한글 PDF의 텍스트 추출도 검증합니다. Service Worker의 네트워크 우선 동작, 오프라인 대체, 업데이트 때 이전 앱 캐시 정리와 자동 새로고침도 검증합니다.
 
 PDF.js 버전을 변경한 후에는 다음 명령으로 배포 파일을 동기화해야 합니다.
 
