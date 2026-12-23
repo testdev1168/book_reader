@@ -1,6 +1,7 @@
 const CACHE_PREFIX = 'book-reader-';
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const CACHE_NAME = `${CACHE_PREFIX}v5`;
 const NETWORK_TIMEOUT_MS = 5000;
+const OCR_NETWORK_TIMEOUT_MS = 60000;
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +11,8 @@ const APP_SHELL = [
   './lib/db.js',
   './lib/pdf-text.js',
   './lib/pdf.js',
+  './lib/ocr-pages.js',
+  './lib/pdf-ocr.js',
   './vendor/pdfjs/pdf.mjs',
   './vendor/pdfjs/pdf.worker.mjs',
   './manifest.webmanifest',
@@ -34,9 +37,9 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-async function fetchWithTimeout(request) {
+async function fetchWithTimeout(request, timeoutMs) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), NETWORK_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(request, { signal: controller.signal });
   } finally {
@@ -58,7 +61,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     let response;
     try {
-      response = await fetchWithTimeout(request);
+      const timeoutMs = url.pathname.includes('/vendor/tesseract/') ? OCR_NETWORK_TIMEOUT_MS : NETWORK_TIMEOUT_MS;
+      response = await fetchWithTimeout(request, timeoutMs);
     } catch {
       response = null;
     }

@@ -316,7 +316,7 @@ async function importFiles(fileList) {
         const content = normalizeBookText(await extractFileContent(file, reportProgress));
         if (!content) {
           throw new Error(isPdf
-            ? 'PDF에서 텍스트를 찾지 못했습니다. 스캔 이미지 PDF는 지원하지 않습니다.'
+            ? 'PDF에서 글자를 찾지 못했습니다. 이미지가 선명한지 확인해 주세요.'
             : '비어 있는 파일은 추가할 수 없습니다.');
         }
         const now = Date.now();
@@ -377,7 +377,16 @@ async function extractFileContent(file, onProgress) {
   onProgress(0.2, 'PDF를 분석하는 중…');
   const { readPdf } = await import('./lib/pdf.js');
   return readPdf(new Uint8Array(buffer), (pageNumber, totalPages) => {
-    onProgress(0.2 + (pageNumber / totalPages) * 0.8, `PDF 페이지 추출 중… ${pageNumber}/${totalPages}`);
+    onProgress(0.2 + (pageNumber / totalPages) * 0.2, `PDF 텍스트 확인 중… ${pageNumber}/${totalPages}`);
+  }, {
+    ocr: true,
+    onOcrProgress: (pageNumber, totalPages, stage) => {
+      if (stage === 'preparing') {
+        onProgress(0.4, 'OCR 엔진을 준비하는 중…');
+        return;
+      }
+      onProgress(0.4 + (pageNumber / totalPages) * 0.6, `스캔 PDF 글자 인식 중… ${pageNumber}/${totalPages}`);
+    },
   });
 }
 
