@@ -39,12 +39,15 @@ function createHarness() {
 test('recognizePdfPages renders every page and reports OCR progress', async () => {
   const harness = createHarness();
   const progress = [];
+  const pageStarts = [];
   const text = await recognizePdfPages(harness.pdfDocument, harness.worker, {
     createCanvas: harness.createCanvas,
+    onPageStart: (page) => pageStarts.push(page),
     onProgress: (page, total) => progress.push([page, total]),
   });
 
   assert.equal(text, 'recognized 1\n\nrecognized 2');
+  assert.deepEqual(pageStarts, [1, 2]);
   assert.deepEqual(progress, [[1, 2], [2, 2]]);
   assert.deepEqual(harness.cleanups, [1, 2]);
   assert.equal(harness.canvases[0].width, 200);

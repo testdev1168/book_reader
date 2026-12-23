@@ -192,19 +192,19 @@ test('OCR runtime requests use the longer network timeout', async () => {
 test('activation removes only old app caches without reloading open windows', async () => {
   const url = 'https://example.test/book_reader/';
   const harness = createHarness({
-    cacheKeys: ['book-reader-v4', 'another-app-v1', 'book-reader-v5'],
+    cacheKeys: ['book-reader-v5', 'another-app-v1', 'book-reader-v6'],
     windowUrls: [url],
   });
 
   await dispatchActivate(harness);
-  assert.deepEqual(harness.deleted, ['book-reader-v4']);
+  assert.deepEqual(harness.deleted, ['book-reader-v5']);
   assert.equal(harness.claimed, true);
   assert.deepEqual(harness.navigated, []);
 });
 
 test('first activation does not reload windows or delete unrelated caches', async () => {
   const harness = createHarness({
-    cacheKeys: ['another-app-v1', 'book-reader-v5'],
+    cacheKeys: ['another-app-v1', 'book-reader-v6'],
     windowUrls: ['https://example.test/book_reader/'],
   });
 

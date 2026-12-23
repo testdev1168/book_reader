@@ -103,6 +103,7 @@ test('vendored OCR runtime matches locked dependencies and is cached on demand',
     'vendor/tesseract/tesseract.esm.min.js',
     'vendor/tesseract/worker.min.js',
     'vendor/tesseract/tesseract-core-lstm.wasm.js',
+    'vendor/tesseract/tesseract-core-simd-lstm.wasm.js',
     'vendor/tesseract/lang-data/kor.traineddata',
     'vendor/tesseract/lang-data/eng.traineddata',
     'vendor/tesseract/LICENSE',
@@ -114,9 +115,13 @@ test('vendored OCR runtime matches locked dependencies and is cached on demand',
 });
 
 test('scanned PDF UI and OCR progress are connected', () => {
+  const ocr = read('lib/pdf-ocr.js');
   assert.match(read('index.html'), /스캔/);
   assert.match(read('app.js'), /스캔 PDF 글자 인식 중/);
-  assert.match(read('lib/pdf-ocr.js'), /\['kor', 'eng'\]/);
+  assert.match(read('app.js'), /stage === 'recognizing'/);
+  assert.match(ocr, /\['kor', 'eng'\]/);
+  assert.match(ocr, /corePath: vendorRoot\.href/);
+  assert.match(ocr, /message\.status === 'recognizing text'/);
 });
 
 test('import UI accepts PDF and exposes a progress bar', () => {
