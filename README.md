@@ -33,10 +33,20 @@ npm run build
 npm run preview
 ```
 
+단일 HTML 파일 생성:
+
+```bash
+npm run build:single
+```
+
+[`book-reader.html`](book-reader.html) 하나에 앱, CSS, PDF 워커가 모두 포함됩니다. 생성 파일은 저장소에 포함되어 있어 GitHub 파일 화면의 **Download raw file**로 내려받을 수 있으며, 별도 서버나 네트워크 없이 브라우저에서 열 수 있습니다. 소스를 수정한 후에는 같은 명령으로 파일을 다시 생성해야 하며, 생성 파일은 직접 수정하지 않습니다.
+
+데스크톱 Chromium에서 `file://` 열기, PDF 업로드, 미리보기, 2단 분할, PDF 다운로드를 검증했습니다. 모바일 Chrome의 로컬 파일(`file://`) 열기 정책은 기기와 버전에 따라 달라 다운로드한 HTML이 바로 열리지 않을 수 있습니다.
+
 ## 기술 스택
 
 - **React 18 + Vite 5 + Tailwind CSS 3**
-- **pdfjs-dist 4.10** — PDF 페이지를 Canvas로 렌더링 (워커는 Vite `?url` 임포트로 같은 출처에서 서빙되어 CORS 문제 없음)
+- **pdfjs-dist 4.10** — PDF 페이지를 Canvas로 렌더링 (워커 코드도 번들에 포함해 Blob URL로 실행)
 - **pdf-lib** — 가공된 JPEG 이미지를 새 PDF로 병합
 - **Canvas API** — 픽셀 단위 여백 감지, 분할, 그레이스케일/대비/선명도(3×3 컨볼루션) 보정
 
@@ -57,6 +67,9 @@ src/
 │   └── Slider.jsx        # 설명 툴팁이 달린 슬라이더
 ├── App.jsx           # 상태 관리, 미리보기/내보내기 오케스트레이션
 └── main.jsx
+scripts/
+└── build-single.mjs  # JS·CSS·워커를 하나의 HTML로 인라인하는 빌드
+book-reader.html      # 생성된 단일 HTML 파일 (직접 수정 금지)
 ```
 
 ## 대용량 PDF / 메모리 관리

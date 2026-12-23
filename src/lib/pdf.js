@@ -1,7 +1,11 @@
 import * as pdfjsLib from 'pdfjs-dist';
-import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import PdfWorkerCode from 'pdfjs-dist/build/pdf.worker.min.mjs?raw';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = PdfWorker;
+const workerUrl = URL.createObjectURL(
+  new Blob([PdfWorkerCode], { type: 'text/javascript' })
+);
+pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+window.addEventListener('pagehide', () => URL.revokeObjectURL(workerUrl), { once: true });
 
 export async function loadPdf(file) {
   const data = await file.arrayBuffer();
