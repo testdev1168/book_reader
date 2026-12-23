@@ -34,7 +34,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir dist
-          cp index.html styles.css app.js manifest.webmanifest .nojekyll dist/
+          cp index.html styles.css app.js service-worker.js manifest.webmanifest .nojekyll dist/
           cp -R icons lib dist/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

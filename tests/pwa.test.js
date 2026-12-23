@@ -58,3 +58,15 @@ test('service worker precaches the complete application shell', () => {
     assert.equal(exists(file), true, `${file} should exist`);
   }
 });
+
+test('deployment workflow copies the complete application shell', () => {
+  const workflow = read('.github/workflows/deploy.yml');
+  const copyStep = workflow.match(/^\s+cp (.+) dist\/$/m);
+  assert.ok(copyStep, 'The static file copy step should exist');
+  const copiedFiles = copyStep[1].split(' ');
+
+  for (const file of ['index.html', 'styles.css', 'app.js', 'service-worker.js', 'manifest.webmanifest', '.nojekyll']) {
+    assert.ok(copiedFiles.includes(file), `${file} should be included in the Pages artifact`);
+  }
+  assert.match(workflow, /^\s+cp -R icons lib dist\/$/m, 'Icon and library directories should be copied');
+});
