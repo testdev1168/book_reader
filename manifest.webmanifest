@@ -2,7 +2,7 @@
   "id": "./",
   "name": "책 읽기 · 내 서재",
   "short_name": "책 읽기",
-  "description": "TXT, Markdown, 텍스트 PDF 책을 기기에 저장하고 오프라인으로 읽는 책 읽기 앱",
+  "description": "TXT, Markdown, 텍스트·스캔 PDF 책을 기기에 저장하고 읽는 책 읽기 앱",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

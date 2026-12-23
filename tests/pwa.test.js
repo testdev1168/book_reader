@@ -50,6 +50,8 @@ test('service worker precaches the complete application shell', () => {
     'lib/db.js',
     'lib/pdf-text.js',
     'lib/pdf.js',
+    'lib/ocr-pages.js',
+    'lib/pdf-ocr.js',
     'vendor/pdfjs/pdf.mjs',
     'vendor/pdfjs/pdf.worker.mjs',
     'manifest.webmanifest',
@@ -85,6 +87,36 @@ test('vendored PDF.js runtime matches the locked dependency', () => {
   for (const path of ['vendor/pdfjs/pdf.mjs', 'vendor/pdfjs/pdf.worker.mjs', 'vendor/pdfjs/LICENSE', 'vendor/pdfjs/cmaps', 'vendor/pdfjs/standard_fonts']) {
     assert.equal(exists(path), true, `${path} should exist`);
   }
+});
+
+test('vendored OCR runtime matches locked dependencies and is cached on demand', () => {
+  const packageJson = JSON.parse(read('package.json'));
+  const packageLock = JSON.parse(read('package-lock.json'));
+  const version = read('vendor/tesseract/VERSION').trim();
+  const coreVersion = read('vendor/tesseract/CORE_VERSION').trim();
+
+  assert.equal(packageJson.dependencies['tesseract.js'], version);
+  assert.equal(packageLock.packages['node_modules/tesseract.js'].version, version);
+  assert.equal(packageLock.packages['node_modules/tesseract.js-core'].version, coreVersion);
+  assert.equal(read('vendor/tesseract/LANG_DATA_VERSION').trim(), '4.1.0');
+  for (const path of [
+    'vendor/tesseract/tesseract.esm.min.js',
+    'vendor/tesseract/worker.min.js',
+    'vendor/tesseract/tesseract-core-lstm.wasm.js',
+    'vendor/tesseract/lang-data/kor.traineddata',
+    'vendor/tesseract/lang-data/eng.traineddata',
+    'vendor/tesseract/LICENSE',
+    'vendor/tesseract/CORE_LICENSE',
+  ]) {
+    assert.equal(exists(path), true, `${path} should exist`);
+  }
+  assert.equal(read('service-worker.js').includes("'./vendor/tesseract/"), false, 'OCR runtime should not delay app startup');
+});
+
+test('scanned PDF UI and OCR progress are connected', () => {
+  assert.match(read('index.html'), /스캔/);
+  assert.match(read('app.js'), /스캔 PDF 글자 인식 중/);
+  assert.match(read('lib/pdf-ocr.js'), /\['kor', 'eng'\]/);
 });
 
 test('import UI accepts PDF and exposes a progress bar', () => {

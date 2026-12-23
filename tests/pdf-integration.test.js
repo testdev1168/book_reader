@@ -65,6 +65,15 @@ function createKoreanPdf() {
   ]);
 }
 
+function createScannedPdf() {
+  return createPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>',
+    stream(''),
+  ]);
+}
+
 test('readPdf extracts text from a real English PDF', async () => {
   const progress = [];
   const text = await readPdf(createEnglishPdf(), (page, total) => progress.push([page, total]));
@@ -79,4 +88,27 @@ test('readPdf uses ToUnicode maps for Korean text', async () => {
 
 test('readPdf rejects invalid data and cleans up the loading task', async () => {
   await assert.rejects(readPdf(new TextEncoder().encode('not a pdf')));
+});
+
+test('readPdf uses OCR when a PDF has no embedded text', async () => {
+  const progress = [];
+  let ocrCalled = false;
+  const text = await readPdf(createScannedPdf(), undefined, {
+    ocr: true,
+    ocrEngine: async (document, onProgress) => {
+      ocrCalled = true;
+      onProgress?.(0, document.numPages, 'preparing');
+      onProgress?.(1, document.numPages, 'pages');
+      return '스캔에서 인식한 글자';
+    },
+    onOcrProgress: (...args) => progress.push(args),
+  });
+
+  assert.equal(text, '스캔에서 인식한 글자');
+  assert.equal(ocrCalled, true);
+  assert.deepEqual(progress, [[0, 1, 'preparing'], [1, 1, 'pages']]);
+});
+
+test('readPdf keeps the text-only behavior when OCR is not requested', async () => {
+  assert.equal(await readPdf(createScannedPdf()), '');
 });
