@@ -380,12 +380,15 @@ async function extractFileContent(file, onProgress) {
     onProgress(0.2 + (pageNumber / totalPages) * 0.2, `PDF 텍스트 확인 중… ${pageNumber}/${totalPages}`);
   }, {
     ocr: true,
-    onOcrProgress: (pageNumber, totalPages, stage) => {
+    onOcrProgress: (pageNumber, totalPages, stage, fraction = 1) => {
       if (stage === 'preparing') {
         onProgress(0.4, 'OCR 엔진을 준비하는 중…');
         return;
       }
-      onProgress(0.4 + (pageNumber / totalPages) * 0.6, `스캔 PDF 글자 인식 중… ${pageNumber}/${totalPages}`);
+      const pageRatio = stage === 'recognizing'
+        ? (Math.max(0, pageNumber - 1) + clamp(fraction, 0, 1)) / totalPages
+        : pageNumber / totalPages;
+      onProgress(0.4 + clamp(pageRatio, 0, 1) * 0.6, `스캔 PDF 글자 인식 중… ${pageNumber}/${totalPages}`);
     },
   });
 }

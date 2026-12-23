@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'book-reader-';
-const CACHE_NAME = `${CACHE_PREFIX}v5`;
+const CACHE_NAME = `${CACHE_PREFIX}v6`;
 const NETWORK_TIMEOUT_MS = 5000;
 const OCR_NETWORK_TIMEOUT_MS = 60000;
 const APP_SHELL = [

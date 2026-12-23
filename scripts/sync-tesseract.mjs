@@ -16,6 +16,7 @@ mkdirSync(languageTarget, { recursive: true });
 copyFileSync(join(source, 'dist', 'tesseract.esm.min.js'), join(target, 'tesseract.esm.min.js'));
 copyFileSync(join(source, 'dist', 'worker.min.js'), join(target, 'worker.min.js'));
 copyFileSync(join(coreSource, 'tesseract-core-lstm.wasm.js'), join(target, 'tesseract-core-lstm.wasm.js'));
+copyFileSync(join(coreSource, 'tesseract-core-simd-lstm.wasm.js'), join(target, 'tesseract-core-simd-lstm.wasm.js'));
 copyFileSync(join(source, 'LICENSE.md'), join(target, 'LICENSE'));
 copyFileSync(join(coreSource, 'LICENSE'), join(target, 'CORE_LICENSE'));
 copyFileSync(join(source, 'dist', 'worker.min.js.LICENSE.txt'), join(target, 'WORKER_LICENSE.txt'));
